@@ -18,6 +18,7 @@
 #include <Arduino.h>
 #include <HardwareSerial.h>
 #include <ModbusRTUSlave.h>
+#include <esp_idf_version.h>
 #include <esp_task_wdt.h>
 
 #include "app_config.h"
@@ -364,7 +365,8 @@ void setup() {
 
   lastModbusTraffic = millis();
 
-  // Inisialisasi Hardware Watchdog Timer
+  // Inisialisasi Hardware Watchdog Timer (kompatibel ESP-IDF v4 & v5)
+#if ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(5, 0, 0)
   esp_task_wdt_config_t wdtConfig = {
     .timeout_ms     = WDT_TIMEOUT_MS,
     .idle_core_mask = (1 << portNUM_PROCESSORS) - 1,
@@ -373,6 +375,9 @@ void setup() {
   if (esp_task_wdt_reconfigure(&wdtConfig) == ESP_ERR_INVALID_STATE) {
     esp_task_wdt_init(&wdtConfig);
   }
+#else
+  esp_task_wdt_init(WDT_TIMEOUT_MS / 1000, true);
+#endif
 
   // Luncurkan Task ke masing-masing Core
   xTaskCreatePinnedToCore(TaskModbus,  "TaskModbus",  4096, NULL, 2, NULL, 0); // Core 0: Khusus RS485
